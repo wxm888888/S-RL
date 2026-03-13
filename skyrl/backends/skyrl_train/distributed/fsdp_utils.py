@@ -88,6 +88,10 @@ def get_fsdp_wrap_policy(module, config=None, is_lora=False):
         return None
 
     default_transformer_cls_names_to_wrap = getattr(module, "_no_split_modules", None)
+    # 新增Convert set to list if needed
+    if isinstance(default_transformer_cls_names_to_wrap, set):
+        default_transformer_cls_names_to_wrap = list(default_transformer_cls_names_to_wrap)
+    
     fsdp_transformer_layer_cls_to_wrap = _get_attr(
         "transformer_layer_cls_to_wrap", default_transformer_cls_names_to_wrap
     )
@@ -118,10 +122,11 @@ def get_fsdp_wrap_policy(module, config=None, is_lora=False):
         transformer_cls_to_wrap = set()
         for layer_class in fsdp_transformer_layer_cls_to_wrap:
             transformer_cls = get_module_class_from_name(module, layer_class)
-            if transformer_cls is None:
-                raise Exception("Could not find the transformer layer class to wrap in the model.")
-            else:
+            if transformer_cls is not None:
                 transformer_cls_to_wrap.add(transformer_cls)
+
+        if not transformer_cls_to_wrap:
+            raise Exception("Could not find any transformer layer classes to wrap in the model.")
 
         transformer_policy = functools.partial(
             transformer_auto_wrap_policy,
@@ -362,6 +367,9 @@ def apply_fsdp2(model, fsdp_kwargs, config: Union[FSDPConfig, DictConfig]):
     """model: AutoModelForCausalLM"""
     assert CPUOffloadPolicy is not None, "PyTorch version >= 2.4 is required for using fully_shard API (FSDP2)"
     default_transformer_cls_names_to_wrap = getattr(model, "_no_split_modules", None)
+    # 新增Convert set to list if needed
+    if isinstance(default_transformer_cls_names_to_wrap, set):
+        default_transformer_cls_names_to_wrap = list(default_transformer_cls_names_to_wrap)
     fsdp_transformer_layer_cls_to_wrap = (
         config.wrap_policy.get("transformer_layer_cls_to_wrap", None)
         if getattr(config, "wrap_policy", {}).get("transformer_layer_cls_to_wrap", None)
@@ -370,6 +378,10 @@ def apply_fsdp2(model, fsdp_kwargs, config: Union[FSDPConfig, DictConfig]):
 
     if isinstance(fsdp_transformer_layer_cls_to_wrap, str):
         fsdp_transformer_layer_cls_to_wrap = [fsdp_transformer_layer_cls_to_wrap]
+    
+    #新增代码
+    elif isinstance(fsdp_transformer_layer_cls_to_wrap, set):
+        fsdp_transformer_layer_cls_to_wrap = list(fsdp_transformer_layer_cls_to_wrap)
 
     assert len(fsdp_transformer_layer_cls_to_wrap) > 0 and fsdp_transformer_layer_cls_to_wrap[0] is not None
 

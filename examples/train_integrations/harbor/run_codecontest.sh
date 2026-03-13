@@ -7,7 +7,9 @@ set -ex
 # export DAYTONA_API_KEY=YOUR_KEY_HERE
 # export MODAL_TOKEN_ID=YOUR_KEY_HERE
 # export MODAL_TOKEN_SECRET=YOUR_KEY_HERE
-
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+export DAYTONA_API_KEY=dtn_42e241b88dd48c74e41b12639ddcfd0a90bf73d3de45ae8180eef09d5adacf95
+export WANDB_API_KEY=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
 #-----------------------
 # Dataset setup
 #-----------------------
@@ -15,13 +17,13 @@ set -ex
 # uv run examples/train_integrations/harbor/prepare_harbor_dataset.py --dataset open-thoughts/CodeContests
 # uv run examples/train_integrations/harbor/prepare_harbor_dataset.py --dataset open-thoughts/OpenThoughts-TB-dev
 DATA_DIR="$HOME/data/harbor"
-TRAIN_DATA="['$DATA_DIR/CodeContests']"
+TRAIN_DATA="['$DATA_DIR/CodeContests]"
 EVAL_DATA="['$DATA_DIR/OpenThoughts-TB-dev']"
 
 #-----------------------
 # Directory setup
 #-----------------------
-RUN_NAME="codecontest"
+RUN_NAME="CodeContests-qwen3.5-9B"
 TRIALS_DIR="$HOME/$RUN_NAME/trials_run"
 CKPTS_DIR="$HOME/$RUN_NAME/ckpts"
 EXPORTS_DIR="$HOME/$RUN_NAME/exports"
@@ -45,17 +47,17 @@ CHAT_TEMPLATE_PATH="$(dirname "$0")/../../../skyrl/train/utils/templates/qwen3_a
 #----------------
 # Infrastructure setup
 #----------------
-NUM_GPUS=4
+NUM_GPUS=8
 ENABLE_RATE_LIMITING=true  # Enable rate/concurrency limiting for trajectory submissions
 TRAJECTORIES_PER_SECOND=5  # Maximum trajectories per second (must be >= 1.0, fractional values like 1.5 are supported). null or omit to disable rate limiting
-MAX_CONCURRENCY=512        # Maximum concurrent trial.run() calls allowed (must be >= 1). null or omit to disable concurrency limiting
+MAX_CONCURRENCY=32        # Maximum concurrent trial.run() calls allowed (must be >= 1). null or omit to disable concurrency limiting
 
 # Run SkyRL command
 uv run --isolated --extra fsdp --extra harbor -m examples.train_integrations.harbor.entrypoints.main_harbor \
   data.train_data=$TRAIN_DATA \
   data.val_data=$EVAL_DATA \
-  trainer.policy.model.path=Qwen/Qwen3-8B \
-  generator.inference_engine.served_model_name=Qwen3-8B \
+  trainer.policy.model.path=/home/test/test1714/wxh/Qwen3.5-9B \
+  generator.inference_engine.served_model_name=Qwen3.5-9B \
   harbor_trial_config.trials_dir=$TRIALS_DIR \
   trainer.export_path=$EXPORTS_DIR \
   trainer.ckpt_path=$CKPTS_DIR \
@@ -75,9 +77,9 @@ uv run --isolated --extra fsdp --extra harbor -m examples.train_integrations.har
   generator.inference_engine.engine_init_kwargs.chat_template=$CHAT_TEMPLATE_PATH \
   generator.inference_engine.engine_init_kwargs.max_model_len=$MAX_MODEL_LEN \
   generator.inference_engine.engine_init_kwargs.enable_log_requests=false \
-  trainer.epochs=3 \
+  trainer.epochs=1 \
   trainer.eval_batch_size=128 \
-  trainer.eval_before_train=true \
+  trainer.eval_before_train=false \
   trainer.eval_interval=20 \
   trainer.update_epochs_per_batch=1 \
   trainer.train_batch_size=$MINI_BATCH_SIZE \
@@ -108,4 +110,5 @@ uv run --isolated --extra fsdp --extra harbor -m examples.train_integrations.har
   generator.rate_limit.enabled=$ENABLE_RATE_LIMITING \
   generator.rate_limit.trajectories_per_second=$TRAJECTORIES_PER_SECOND \
   generator.rate_limit.max_concurrency=$MAX_CONCURRENCY \
+  trainer.use_sample_packing=false \
   "$@"

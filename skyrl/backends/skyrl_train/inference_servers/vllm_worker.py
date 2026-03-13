@@ -88,7 +88,17 @@ class WorkerWrap:
 
         weight_list = []
         for name, tensor in self._weight_receiver.receive_weights(request):
-            weight_list.append((name, tensor))
+            # 新增Map parameter names for Qwen3_5ForConditionalGeneration
+            if name.startswith("model."):
+                # Training model sends "model.*", but inference expects "language_model.model.*"
+                # Only replace the prefix to avoid replacing "model." in the middle of the name
+                mapped_name = "language_model.model." + name[6:]  # 6 = len("model.")
+                weight_list.append((mapped_name, tensor))
+            elif name.startswith("visual."):
+                # Keep visual parameters as-is for multimodal models
+                weight_list.append((name, tensor))
+            else:
+                weight_list.append((name, tensor))
 
         self.model_runner.model.load_weights(weights=weight_list)
 

@@ -317,6 +317,14 @@ class HarborGenerator(GeneratorInterface):
             response_messages, self.tokenizer, assistant_logprobs, chat_template=self.custom_chat_template_content
         )
 
+        # DEBUG: Log response_ids info
+        print(f"DEBUG harbor: response_ids type={type(response_ids)}, len={len(response_ids) if isinstance(response_ids, list) else 'N/A'}")
+        if response_ids and len(response_ids) > 0:
+            first_elem = response_ids[0] if len(response_ids) > 0 else None
+            print(f"DEBUG harbor: response_ids[0] type={type(first_elem)}, value={first_elem}")
+            if isinstance(first_elem, str):
+                print(f"DEBUG harbor: response_ids contains strings! Sample: {response_ids[:10]}")
+
         # Determine stop reason
         max_response_tokens = max(0, self.max_seq_len - initial_prompt_length)
         if is_context_length_error or len(response_ids) > max_response_tokens:

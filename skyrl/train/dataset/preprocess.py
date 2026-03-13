@@ -69,11 +69,46 @@ def convert_prompts_responses_to_batch_tensors(
     """
     _verify_inputs(prompts, responses, rewards, loss_masks)
 
+    # DEBUG: Add logging to diagnose input types
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.warning(f"DEBUG preprocess: prompts type={type(prompts)}, len={len(prompts)}")
+    logger.warning(f"DEBUG preprocess: responses type={type(responses)}, len={len(responses)}")
+    if prompts and len(prompts) > 0:
+        prompt_elem = prompts[0]
+        logger.warning(f"DEBUG preprocess: prompts[0] type={type(prompt_elem)}")
+        if isinstance(prompt_elem, list) and len(prompt_elem) > 0:
+            logger.warning(f"DEBUG preprocess: prompts[0][0] type={type(prompt_elem[0])}, value={prompt_elem[0]}")
+            if isinstance(prompt_elem[0], str):
+                logger.error(f"DEBUG preprocess: prompts contains strings! Sample: {prompt_elem[:10]}")
+    if responses and len(responses) > 0:
+        response_elem = responses[0]
+        logger.warning(f"DEBUG preprocess: responses[0] type={type(response_elem)}")
+        if isinstance(response_elem, list) and len(response_elem) > 0:
+            logger.warning(f"DEBUG preprocess: responses[0][0] type={type(response_elem[0])}, value={response_elem[0]}")
+            if isinstance(response_elem[0], str):
+                logger.error(f"DEBUG preprocess: responses contains strings! Sample: {response_elem[:10]}")
+
     max_input_len, max_output_len = 0, 0
     prompt_token_lens, response_token_lens = [], []
     inputs_token_ids, outputs_token_ids = [], []
     for prompt, response in zip(prompts, responses):
 
+        # ===== 👇 新增的拆包提取逻辑 👇 =====
+        # 如果 prompt 是个字典或者 BatchEncoding 对象，我们只把里面的数字列表提出来
+        if hasattr(prompt, "input_ids"):
+            prompt = prompt["input_ids"]
+        elif isinstance(prompt, dict) and "input_ids" in prompt:
+            prompt = prompt["input_ids"]
+            
+        # 如果被包在 PyTorch Tensor 里，转成普通列表
+        if hasattr(prompt, "tolist"):
+            prompt = prompt.tolist()
+            
+        # 如果外面多套了一层中括号 (比如 [[1, 2, 3]])，把它扒掉
+        if isinstance(prompt, list) and len(prompt) > 0 and isinstance(prompt[0], list):
+            prompt = prompt[0]
+        # ===== 👆 提取逻辑结束 👆 =====
         inputs_token_ids.append(prompt)
         outputs_token_ids.append(response)
 
@@ -104,10 +139,10 @@ def convert_prompts_responses_to_batch_tensors(
         sequences.append(input_ids + output_ids)
         attention_masks.append(input_attention_mask + output_attention_mask)
         action_masks.append(output_attention_mask)
-
-    sequences = torch.tensor(sequences)
-    attention_mask = torch.tensor(attention_masks, dtype=torch.int64)
-    action_mask = torch.tensor(action_masks, dtype=torch.int64)
+    #新增
+    sequences = torch.tensor(sequences).contiguous()
+    attention_mask = torch.tensor(attention_masks, dtype=torch.int64).contiguous()
+    action_mask = torch.tensor(action_masks, dtype=torch.int64).contiguous()
 
     # initialize ret loss masks to be the same as action mask
     ret_loss_masks = torch.zeros_like(action_mask, dtype=torch.float)

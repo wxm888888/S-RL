@@ -10,7 +10,7 @@ name = "skyrl"
 dynamic = ["version"]
 description = "Unified API for training and inference"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "datasets>=4.0.0",
     "pillow>=11.3.0",
@@ -97,26 +97,14 @@ skyrl-train = [
 
 fsdp = [
     "skyrl[skyrl-train]",
-    "vllm==0.16.1; sys_platform == 'linux'",
+    "vllm>=0.16.0; sys_platform == 'linux'",
     "flash-attn==2.8.3; sys_platform == 'linux'",
     "torch==2.10.0; sys_platform == 'linux'",
-    "flashinfer-python==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
-    "flashinfer-jit-cache==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "flashinfer-python==0.6.4; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "flashinfer-jit-cache==0.6.4; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "torchvision; sys_platform == 'linux'",
-]
-
-megatron = [
-    "skyrl[skyrl-train]",
-    "transformer-engine[pytorch]==2.10.0; sys_platform == 'linux'",
-    "flash-attn==2.8.3; sys_platform == 'linux'",
-    "vllm==0.16.1; sys_platform == 'linux'",
-    "torch==2.10.0; sys_platform == 'linux'",
-    "flashinfer-python==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
-    "torchvision; sys_platform == 'linux'",
-    "megatron-bridge; sys_platform == 'linux'",
-    "megatron-core==0.16.0; sys_platform == 'linux'",
-    "flashinfer-jit-cache==0.6.3; sys_platform == 'linux' and platform_machine == 'x86_64'",
-    "nvidia-modelopt; sys_platform == 'linux'",
+    "causal-conv1d>=1.4.0; sys_platform == 'linux'",
+    "flash-linear-attention>=0.4.0; sys_platform == 'linux'",
 ]
 
 flashrl = [
@@ -172,19 +160,18 @@ required-environments = [
 ]
 
 constraint-dependencies = [
-    "flashinfer-jit-cache==0.6.3",
+    "flashinfer-jit-cache==0.6.4",
 ]
 # each backend should have separate dependencies that can potentially clash
 # megatron also clashes with the jax dependency from gpu and tpu extras
 conflicts = [
     [
         { extra = "jax" },
-        { extra = "megatron" },
+
         { extra = "fsdp" },
         { extra = "flashrl" },
     ],
     [
-        { extra = "megatron" },
         { extra = "gpu" },
         { extra = "tpu" },
         { extra = "flashrl" },
@@ -202,9 +189,8 @@ no-build-isolation-package = [
 override-dependencies = [
     "nvidia-resiliency-ext; sys_platform == 'never'",
     "mamba-ssm; sys_platform == 'never'",
-    "causal-conv1d; sys_platform == 'never'",
+    #"causal-conv1d; sys_platform == 'never'",
     "transformer-engine[pytorch]==2.10.0; sys_platform == 'linux'",
-    "megatron-core==0.16.0; sys_platform == 'linux'",
     "ml_dtypes>=0.5.0; sys_platform == 'linux'",
 ]
 
@@ -214,7 +200,7 @@ transformer-engine = [{requirement = "torch", match-runtime = true}, "build_tool
 transformer-engine-torch = [{requirement = "torch", match-runtime = true}, "build_tools", "ninja"]
 
 [tool.uv.extra-build-variables]
-flash-attn = { FLASH_ATTENTION_SKIP_CUDA_BUILD = "TRUE"}
+flash-attn = { FLASH_ATTENTION_SKIP_CUDA_BUILD = "FALSE"}
 
 [[tool.uv.index]]
 name = "pytorch-cu128"
@@ -238,7 +224,8 @@ explicit = true
 [tool.uv.sources]
 skyrl-gym = { path = "./skyrl-gym", editable = true }
 # flashinfer wheels are only available from the custom cu128 index
-flashinfer-jit-cache = { index = "flashinfer-cu128", marker = "sys_platform == 'linux'" }
+# Use local wheel file instead of downloading from network
+flashinfer-jit-cache = { path = "/home/ray/flashinfer_jit_cache-0.6.4+cu128-cp39-abi3-manylinux_2_28_x86_64.whl", marker = "sys_platform == 'linux'" }
 # Use CUDA torch on Linux, CPU torch on macOS (must match skyrl-train config)
 torch = [
     { index = "pytorch-cu128", marker = "sys_platform == 'linux'" },
@@ -249,8 +236,8 @@ torchvision = [
     { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" },
 ]
 # pin megatron bridge commit to fix for MoE + LoRA merging. Update this when an official release is cut
-megatron-bridge = {git = "https://github.com/NVIDIA-NeMo/Megatron-Bridge", rev = "0034ddaad7fae7c658c3df7e12d13522a4935770", marker = "sys_platform == 'linux'"}
 harbor = { git = "https://github.com/laude-institute/harbor", rev = "8c040e1bb010201fd3c75bee3dede2407b9f57cd" }
+vllm = { path = "/home/ray/vllm-source", editable = true }
 
 [tool.black]
 line-length = 120

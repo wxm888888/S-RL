@@ -565,4 +565,15 @@ def get_response_ids_and_loss_mask_from_messages(
         assert len(loss_mask) == len(response_ids)
         assert len(rollout_logprobs) == len(response_ids) if rollout_logprobs is not None else True
 
+    # DEBUG: Add logging to diagnose tokenization issues
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.warning(f"DEBUG get_response_ids_and_loss_mask_from_messages: response_ids type={type(response_ids)}, len={len(response_ids) if isinstance(response_ids, list) else 'N/A'}")
+    if response_ids and len(response_ids) > 0:
+        first_elem = response_ids[0] if len(response_ids) > 0 else None
+        logger.warning(f"DEBUG: response_ids[0] type={type(first_elem)}, value={first_elem}")
+        if isinstance(first_elem, str):
+            logger.error(f"DEBUG: response_ids contains strings! Sample: {response_ids[:10]}")
+            logger.error(f"DEBUG: loss_mask type={type(loss_mask)}, sample={loss_mask[:10] if loss_mask else 'empty'}")
+
     return response_ids, loss_mask, rollout_logprobs

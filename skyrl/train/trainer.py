@@ -606,6 +606,20 @@ class RayPPOTrainer:
 
         logprobs: Optional[List[List[float]]] = generator_output.get("rollout_logprobs", None)
 
+        # DEBUG: Log generator_output data types
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(f"DEBUG trainer: prompt_ids type={type(prompt_ids)}, len={len(prompt_ids)}")
+        logger.warning(f"DEBUG trainer: response_ids type={type(response_ids)}, len={len(response_ids)}")
+        if prompt_ids and len(prompt_ids) > 0:
+            logger.warning(f"DEBUG trainer: prompt_ids[0] type={type(prompt_ids[0])}")
+            if isinstance(prompt_ids[0], list) and len(prompt_ids[0]) > 0:
+                logger.warning(f"DEBUG trainer: prompt_ids[0][0] type={type(prompt_ids[0][0])}")
+        if response_ids and len(response_ids) > 0:
+            logger.warning(f"DEBUG trainer: response_ids[0] type={type(response_ids[0])}")
+            if isinstance(response_ids[0], list) and len(response_ids[0]) > 0:
+                logger.warning(f"DEBUG trainer: response_ids[0][0] type={type(response_ids[0][0])}")
+
         (
             sequences_tensor,
             attention_masks_tensor,
