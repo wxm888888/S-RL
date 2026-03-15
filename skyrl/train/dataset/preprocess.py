@@ -94,21 +94,21 @@ def convert_prompts_responses_to_batch_tensors(
     inputs_token_ids, outputs_token_ids = [], []
     for prompt, response in zip(prompts, responses):
 
-        # # ===== 👇 新增的拆包提取逻辑 👇 =====
-        # # 如果 prompt 是个字典或者 BatchEncoding 对象，我们只把里面的数字列表提出来
-        # if hasattr(prompt, "input_ids"):
-        #     prompt = prompt["input_ids"]
-        # elif isinstance(prompt, dict) and "input_ids" in prompt:
-        #     prompt = prompt["input_ids"]
+        # ===== 👇 新增的拆包提取逻辑 👇 =====
+        # 如果 prompt 是个字典或者 BatchEncoding 对象，我们只把里面的数字列表提出来
+        if hasattr(prompt, "input_ids"):
+            prompt = prompt["input_ids"]
+        elif isinstance(prompt, dict) and "input_ids" in prompt:
+            prompt = prompt["input_ids"]
             
-        # # 如果被包在 PyTorch Tensor 里，转成普通列表
-        # if hasattr(prompt, "tolist"):
-        #     prompt = prompt.tolist()
+        # 如果被包在 PyTorch Tensor 里，转成普通列表
+        if hasattr(prompt, "tolist"):
+            prompt = prompt.tolist()
             
-        # # 如果外面多套了一层中括号 (比如 [[1, 2, 3]])，把它扒掉
-        # if isinstance(prompt, list) and len(prompt) > 0 and isinstance(prompt[0], list):
-        #     prompt = prompt[0]
-        # # ===== 👆 提取逻辑结束 👆 =====
+        # 如果外面多套了一层中括号 (比如 [[1, 2, 3]])，把它扒掉
+        if isinstance(prompt, list) and len(prompt) > 0 and isinstance(prompt[0], list):
+            prompt = prompt[0]
+        # ===== 👆 提取逻辑结束 👆 =====
         inputs_token_ids.append(prompt)
         outputs_token_ids.append(response)
 
