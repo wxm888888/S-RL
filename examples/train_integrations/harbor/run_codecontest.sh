@@ -7,7 +7,7 @@ set -ex
 # export DAYTONA_API_KEY=YOUR_KEY_HERE
 # export MODAL_TOKEN_ID=YOUR_KEY_HERE
 # export MODAL_TOKEN_SECRET=YOUR_KEY_HERE
-export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+export CUDA_VISIBLE_DEVICES=2,6
 export DAYTONA_API_KEY=dtn_42e241b88dd48c74e41b12639ddcfd0a90bf73d3de45ae8180eef09d5adacf95
 export WANDB_API_KEY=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
 #-----------------------
@@ -17,13 +17,13 @@ export WANDB_API_KEY=wandb_v1_Cyzo090JFDHKjObSjGcmgCWNNsE_dkQrNmCTIBmRyLgAeJr0eZ
 # uv run examples/train_integrations/harbor/prepare_harbor_dataset.py --dataset open-thoughts/CodeContests
 # uv run examples/train_integrations/harbor/prepare_harbor_dataset.py --dataset open-thoughts/OpenThoughts-TB-dev
 DATA_DIR="$HOME/data/harbor"
-TRAIN_DATA="['$DATA_DIR/CodeContests]"
+TRAIN_DATA="['$DATA_DIR/CodeContests']"
 EVAL_DATA="['$DATA_DIR/OpenThoughts-TB-dev']"
 
 #-----------------------
 # Directory setup
 #-----------------------
-RUN_NAME="CodeContests-qwen3.5-9B"
+RUN_NAME="new-qwen3.5-2B"
 TRIALS_DIR="$HOME/$RUN_NAME/trials_run"
 CKPTS_DIR="$HOME/$RUN_NAME/ckpts"
 EXPORTS_DIR="$HOME/$RUN_NAME/exports"
@@ -32,7 +32,7 @@ LOG_DIR="/tmp/skyrl-logs/$RUN_NAME"
 #-----------------------
 # Training setup
 #-----------------------
-MINI_BATCH_SIZE=32
+MINI_BATCH_SIZE=2
 MAX_MODEL_LEN=32768
 APPLY_OVERLONG_FILTERING=true
 
@@ -47,7 +47,7 @@ CHAT_TEMPLATE_PATH="$(dirname "$0")/../../../skyrl/train/utils/templates/qwen3_a
 #----------------
 # Infrastructure setup
 #----------------
-NUM_GPUS=8
+NUM_GPUS=2
 ENABLE_RATE_LIMITING=true  # Enable rate/concurrency limiting for trajectory submissions
 TRAJECTORIES_PER_SECOND=5  # Maximum trajectories per second (must be >= 1.0, fractional values like 1.5 are supported). null or omit to disable rate limiting
 MAX_CONCURRENCY=32        # Maximum concurrent trial.run() calls allowed (must be >= 1). null or omit to disable concurrency limiting
@@ -56,8 +56,8 @@ MAX_CONCURRENCY=32        # Maximum concurrent trial.run() calls allowed (must b
 uv run --isolated --extra fsdp --extra harbor -m examples.train_integrations.harbor.entrypoints.main_harbor \
   data.train_data=$TRAIN_DATA \
   data.val_data=$EVAL_DATA \
-  trainer.policy.model.path=/home/test/test1714/wxh/Qwen3.5-9B \
-  generator.inference_engine.served_model_name=Qwen3.5-9B \
+  trainer.policy.model.path=/home/test/test1714/wxh/Qwen3.5-2B \
+  generator.inference_engine.served_model_name=Qwen3.5-2B \
   harbor_trial_config.trials_dir=$TRIALS_DIR \
   trainer.export_path=$EXPORTS_DIR \
   trainer.ckpt_path=$CKPTS_DIR \
@@ -90,7 +90,7 @@ uv run --isolated --extra fsdp --extra harbor -m examples.train_integrations.har
   trainer.hf_save_interval=5 \
   trainer.algorithm.max_seq_len=$MAX_MODEL_LEN \
   trainer.policy.optimizer_config.lr=1.0e-6 \
-  generator.n_samples_per_prompt=8 \
+  generator.n_samples_per_prompt=4 \
   generator.eval_n_samples_per_prompt=4 \
   generator.apply_overlong_filtering=$APPLY_OVERLONG_FILTERING \
   generator.inference_engine.gpu_memory_utilization=0.8 \
